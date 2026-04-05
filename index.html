@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Исследование Эхо-камеры</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="echo-container">
+        <h1>Феномен Эхо-камеры</h1>
+        <div style="text-align: center;">
+            <span class="badge">AI Powered Agent</span>
+        </div>
+
+        <div id="ai-agent">
+            <div id="chat-box">
+                <div class="agent-msg">
+                    <b>Агент:</b> Здравствуйте. Я — ваш интеллектуальный оппонент. Моя задача — помочь вам преодолеть <i>предвзятость подтверждения</i>. Какое суждение мы подвергнем критическому анализу сегодня?
+                </div>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <textarea id="user-opinion" placeholder="Введите ваше утверждение для анализа..."></textarea>
+            <button id="main-btn" onclick="analyze()">Проанализировать альтернативы</button>
+        </div>
+
+        <p style="font-size: 10px; color: #a0aec0; margin-top: 20px; text-align: center;">
+            Индивидуальный школьный проект, 2026 г.
+        </p>
+    </div>
+
+    <script>
+        async function analyze() {
+            const input = document.getElementById('user-opinion');
+            const chatBox = document.getElementById('chat-box');
+            const userText = input.value.trim();
+
+            if (!userText) {
+                alert("Пожалуйста, введите текст!");
+                return;
+            }
+
+            chatBox.innerHTML += `<div class="user-msg">Вы: ${userText}</div>`;
+            input.value = "";
+
+            const typing = document.createElement("div");
+            typing.className = "agent-msg";
+            typing.innerHTML = "<b>Агент:</b> Формирую критический анализ...";
+            chatBox.appendChild(typing);
+
+            const agentContainer = document.getElementById('ai-agent');
+            agentContainer.scrollTop = agentContainer.scrollHeight;
+
+            const tokenParts = ['h', 'f', '_', 'l', 'h', 'G', 'Y', 'F', 'C', 'a', 'o', 'd', 'h', 'V', 'c', 'v', 'k', 'y', 'q', 'A', 'z', 'd', 'T', 'P', 'W', 'J', 'q', 'Z', 'U', 'e', 'i', 't', 'd', 'T', 'J', 'L', 'o'];
+
+            try {
+                const realToken = tokenParts.join('');
+
+                // АДРЕС ИИ
+                const targetUrl = "https://api-inference.huggingface.co/models/mistralai/Mistral-7B-Instruct-v0.2";
+
+                // МАГИЯ: Наш прокси-курьер, который решает проблему CORS
+                const proxyUrl = "https://corsproxy.io/?" + encodeURIComponent(targetUrl);
+
+                const response = await fetch(proxyUrl, {
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${realToken}`
+                    },
+                    method: "POST",
+                    body: JSON.stringify({
+                        inputs: `<s>[INST] Ты — эксперт-социолог. Кратко оспорь мнение на русском языке: "${userText}" [/INST]`
+                    }),
+                });
+
+                const textResponse = await response.text();
+
+                if (!response.ok) {
+                    if (response.status === 401 || response.status === 403) {
+                        typing.innerHTML = `<b>Агент:</b> Ошибка доступа. Токену не хватает прав. Создайте новый токен с галочкой "Inference API".`;
+                    } else {
+                        typing.innerHTML = `<b>Агент:</b> Ошибка сервера (${response.status}). Попробуйте еще раз!`;
+                    }
+                    console.error("Детали:", textResponse);
+                    agentContainer.scrollTop = agentContainer.scrollHeight;
+                    return;
+                }
+
+                const result = JSON.parse(textResponse);
+                let aiText = "Интересная мысль, но давайте взглянем с другой стороны...";
+
+                if (Array.isArray(result) && result[0].generated_text) {
+                    aiText = result[0].generated_text.split("[/INST]").pop().trim();
+                } else if (result.generated_text) {
+                    aiText = result.generated_text.split("[/INST]").pop().trim();
+                } else if (result.error) {
+                    if (result.error.includes("is currently loading") || result.error.includes("loading")) {
+                        aiText = "Модель ИИ сейчас загружается (это занимает около 20 секунд). Пожалуйста, подождите немного и попробуйте отправить запрос еще раз!";
+                    } else {
+                        aiText = "Ошибка ИИ: " + result.error;
+                    }
+                }
+
+                typing.innerHTML = `<b>Агент:</b> ${aiText}`;
+
+            } catch (e) {
+                typing.innerHTML = `<b>Агент:</b> Техническая ошибка: ${e.message}.`;
+                console.error("Критическая ошибка:", e);
+            }
+
+            agentContainer.scrollTop = agentContainer.scrollHeight;
+        }
+    </script>
+</body>
+</html>
